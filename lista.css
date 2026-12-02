@@ -1,0 +1,43 @@
+
+.lista-personalizada {
+    list-style: none;
+    padding: 0;
+    margin: 20px;
+    font-family: Arial, sans-serif;
+}
+
+.lista-personalizada li {
+    position: relative;
+    padding-left: 30px;
+    margin-bottom: 12px;
+    font-size: 1.1rem;
+    color: #4B506A;
+    transition: color 0.25s ease;
+}
+
+.lista-personalizada li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #8CA9D9;
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+.lista-personalizada li:hover {
+    color: #C27BA0;
+    cursor: pointer;
+}
+
+a:link {
+    color: #7189BD;
+    background-color: transparent;
+    text-decoration: none;
+}
+
+a:hover {
+    color: #C27BA0;
+    background-color: transparent;
+    text-decoration: underline;
+}
