@@ -1,5 +1,5 @@
-
 <?php
+session_start();
 include("conexion.php");
 
 $mensaje = "";
@@ -22,8 +22,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         if (password_verify($password, $usuario["contraseña"])) {
 
-            session_start();
-
             $_SESSION["id_usuario"] = $usuario["id_usuario"];
             $_SESSION["nombre"] = $usuario["nombre"];
 
@@ -41,7 +39,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $consulta->close();
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="es">
 
