@@ -1,8 +1,15 @@
 <?php
 session_start();
 
+$admins = ["prueba@gmail.com"];
+
 if (!isset($_SESSION["id_usuario"])) {
     header("Location: login.php");
+    exit;
+}
+
+if (!in_array(strtolower($_SESSION["correo"] ?? ""), $admins, true)) {
+    header("Location: ciberseguridad.php");
     exit;
 }
 

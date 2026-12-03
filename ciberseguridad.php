@@ -8,6 +8,9 @@ if (!isset($_SESSION["id_usuario"])) {
 
 include("conexion.php");
 
+$admins = ["prueba@gmail.com"];
+$esAdmin = in_array(strtolower($_SESSION["correo"] ?? ""), $admins, true);
+
 $elementosInicio = [];
 $resultadoInicio = $conexion->query(
     "SELECT * FROM elementos_web
@@ -50,7 +53,9 @@ if ($resultadoCarrusel) {
             <li class="navbar-item"><a href="#importancia">Importancia</a></li>
             <li class="navbar-item"><a href="#proteccion">Protección</a></li>
             <li class="navbar-item"><a href="#amenazas">Amenazas</a></li>
-            <li class="navbar-item"><a href="admin.php">Panel Admin</a></li>
+            <?php if ($esAdmin) { ?>
+                <li class="navbar-item"><a href="admin.php">Panel Admin</a></li>
+            <?php } ?>
             <li class="navbar-item"><a href="cerrar_sesion.php">Cerrar sesión</a></li>
         </ul>
     </nav>

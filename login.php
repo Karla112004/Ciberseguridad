@@ -24,6 +24,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
             $_SESSION["id_usuario"] = $usuario["id_usuario"];
             $_SESSION["nombre"] = $usuario["nombre"];
+            $_SESSION["correo"] = strtolower($correo);
 
             header("Location: ciberseguridad.php");
             exit;
