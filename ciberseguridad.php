@@ -8,39 +8,26 @@ if (!isset($_SESSION["id_usuario"])) {
 
 include("conexion.php");
 
-$elementos = [];
-
-$resultado = $conexion->query("SELECT * FROM elementos_web");
-
-while ($fila = $resultado->fetch_assoc()) {
-    $elementos[] = $fila;
+$elementosInicio = [];
+$resultadoInicio = $conexion->query(
+    "SELECT * FROM elementos_web
+     WHERE seccion = 'inicio' AND tipo = 'texto'
+     ORDER BY id"
+);
+if ($resultadoInicio) {
+    while ($fila = $resultadoInicio->fetch_assoc()) {
+        $elementosInicio[] = $fila;
+    }
 }
 
 $imagenesCarrusel = [];
 $resultadoCarrusel = $conexion->query("SELECT * FROM carrusel ORDER BY orden");
-
-while ($fila = $resultadoCarrusel->fetch_assoc()) {
-    $imagenesCarrusel[] = $fila;
-}
-
-function obtenerElementoPorId($id) {
-    global $elementos;
-
-    foreach ($elementos as $elemento) {
-        if ((int)$elemento["id"] === $id) {
-            return $elemento;
-        }
+if ($resultadoCarrusel) {
+    while ($fila = $resultadoCarrusel->fetch_assoc()) {
+        $imagenesCarrusel[] = $fila;
     }
-
-    return [
-        "titulo" => "",
-        "contenido" => "",
-        "imagen" => "",
-        "enlace" => ""
-    ];
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -63,6 +50,7 @@ function obtenerElementoPorId($id) {
             <li class="navbar-item"><a href="#importancia">Importancia</a></li>
             <li class="navbar-item"><a href="#proteccion">Protección</a></li>
             <li class="navbar-item"><a href="#amenazas">Amenazas</a></li>
+            <li class="navbar-item"><a href="admin.php">Panel Admin</a></li>
             <li class="navbar-item"><a href="cerrar_sesion.php">Cerrar sesión</a></li>
         </ul>
     </nav>
@@ -72,24 +60,22 @@ function obtenerElementoPorId($id) {
 
     <section class="introduccion">
 
-    <?php
-    $inicio1 = obtenerElementoPorId(1);
-    $inicio2 = obtenerElementoPorId(2);
-    ?>
-
     <div class="etiqueta">SEGURIDAD EN EL MUNDO DIGITAL</div>
 
-    <h1>
-        <?php echo htmlspecialchars($inicio1["titulo"]); ?>
-    </h1>
+    <?php if (!empty($elementosInicio)) { ?>
+        <h1>
+            <?php echo htmlspecialchars($elementosInicio[0]["titulo"]); ?>
+        </h1>
 
-    <p>
-        <?php echo nl2br(htmlspecialchars($inicio1["contenido"])); ?>
-    </p>
-
-    <p>
-        <?php echo nl2br(htmlspecialchars($inicio2["contenido"])); ?>
-    </p>
+        <?php foreach ($elementosInicio as $itemInicio) { ?>
+            <?php if (!empty($itemInicio["contenido"])) { ?>
+                <p><?php echo nl2br(htmlspecialchars($itemInicio["contenido"])); ?></p>
+            <?php } ?>
+        <?php } ?>
+    <?php } else { ?>
+        <h1>La Ciberseguridad</h1>
+        <p>Agrega textos en la sección de inicio desde el Panel Admin.</p>
+    <?php } ?>
 
     <a href="#importancia" class="boton-principal">
         DESCUBRE MÁS <span>→</span>
@@ -105,13 +91,13 @@ function obtenerElementoPorId($id) {
         </div>
 
         <div class="carrusel">
-    <div class="slider" id="slider">
+            <div class="slider" id="slider">
 
-        <?php foreach ($imagenesCarrusel as $foto) { ?>
-            <img src="<?php echo htmlspecialchars($foto['imagen']); ?>" alt="Protección digital">
-        <?php } ?>
+                <?php foreach ($imagenesCarrusel as $foto) { ?>
+                    <img src="<?php echo htmlspecialchars($foto['imagen']); ?>" alt="Protección digital">
+                <?php } ?>
 
-    </div>
+            </div>
 
             <button class="anterior" onclick="mover(-1)" aria-label="Imagen anterior">❮</button>
             <button class="siguiente" onclick="mover(1)" aria-label="Imagen siguiente">❯</button>
@@ -148,7 +134,7 @@ function obtenerElementoPorId($id) {
              ORDER BY id"
         );
 
-        while ($fila = $protecciones->fetch_assoc()) {
+        while ($protecciones && ($fila = $protecciones->fetch_assoc())) {
 
             $datos = explode("|", $fila["contenido"]);
         ?>
@@ -194,7 +180,7 @@ function obtenerElementoPorId($id) {
          ORDER BY id"
     );
 
-    while ($fila = $importancia->fetch_assoc()) {
+    while ($importancia && ($fila = $importancia->fetch_assoc())) {
     ?>
 
         <li>
@@ -233,7 +219,7 @@ function obtenerElementoPorId($id) {
 
     $numero = 1;
 
-    while ($fila = $amenazas->fetch_assoc()) {
+    while ($amenazas && ($fila = $amenazas->fetch_assoc())) {
 
         $parrafos = explode("|", $fila["contenido"]);
     ?>
@@ -241,7 +227,7 @@ function obtenerElementoPorId($id) {
         <article>
 
             <div class="numero-tarjeta">
-                <?php echo str_pad($numero, 2, "0", STR_PAD_LEFT); ?>
+                <?php echo str_pad((string)$numero, 2, "0", STR_PAD_LEFT); ?>
             </div>
 
             <h3><?php echo htmlspecialchars($fila["titulo"]); ?></h3>
@@ -273,36 +259,40 @@ function obtenerElementoPorId($id) {
     const imagenes = slider.querySelectorAll("img");
     const indicadores = document.getElementById("indicadores");
 
-    imagenes.forEach((imagen, i) => {
-        const punto = document.createElement("button");
+    if (imagenes.length > 0) {
+        imagenes.forEach((imagen, i) => {
+            const punto = document.createElement("button");
 
-        punto.className = "punto";
-        punto.setAttribute("aria-label", "Mostrar imagen " + (i + 1));
-        punto.onclick = () => mostrar(i);
+            punto.className = "punto";
+            punto.setAttribute("aria-label", "Mostrar imagen " + (i + 1));
+            punto.onclick = () => mostrar(i);
 
-        indicadores.appendChild(punto);
-    });
-
-    function mostrar(n) {
-        indice = (n + imagenes.length) % imagenes.length;
-
-        slider.style.transform =
-            "translateX(-" + (indice * 100) + "%)";
-
-        document.querySelectorAll(".punto").forEach((punto, i) => {
-            punto.classList.toggle("activo", i === indice);
+            indicadores.appendChild(punto);
         });
+
+        function mostrar(n) {
+            indice = (n + imagenes.length) % imagenes.length;
+
+            slider.style.transform =
+                "translateX(-" + (indice * 100) + "%)";
+
+            document.querySelectorAll(".punto").forEach((punto, i) => {
+                punto.classList.toggle("activo", i === indice);
+            });
+        }
+
+        window.mover = function (direccion) {
+            mostrar(indice + direccion);
+        };
+
+        mostrar(0);
+
+        setInterval(function () {
+            window.mover(1);
+        }, 8000);
+    } else {
+        window.mover = function () {};
     }
-
-    function mover(direccion) {
-        mostrar(indice + direccion);
-    }
-
-    mostrar(0);
-
-    setInterval(function () {
-        mover(1);
-    }, 8000);
 </script>
 
 </body>
