@@ -43,6 +43,30 @@ if ($resPil && (int)$resPil->fetch_assoc()["c"] === 0) {
     $stP->close();
 }
 
+$resQuiz = $conexion->query("SELECT COUNT(*) AS c FROM elementos_web WHERE seccion = 'quiz'");
+if ($resQuiz && (int)$resQuiz->fetch_assoc()["c"] === 0) {
+    $quizInit = [
+        [
+            'Recibes un correo urgente de tu "banco" pidiendo tu contraseña en un enlace extraño. ¿Qué haces?',
+            'No hago clic; verifico el remitente y entro directo desde la app oficial. | Entro rápido al enlace para que no bloqueen mi cuenta.'
+        ],
+        [
+            '¿Cuál es la mejor protección adicional además de una contraseña fuerte?',
+            'Activar la verificación en dos pasos (2FA). | Usar la misma contraseña en todas mis redes para no olvidarla.'
+        ],
+        [
+            'Al conectarte a un Wi-Fi público en una cafetería, ¿qué conviene evitar?',
+            'Hacer operaciones bancarias o iniciar sesión sin VPN ni HTTPS. | Leer noticias públicas.'
+        ]
+    ];
+    $stQ = $conexion->prepare("INSERT INTO elementos_web (seccion, tipo, titulo, contenido, imagen, enlace) VALUES ('quiz', 'pregunta', ?, ?, '', '')");
+    foreach ($quizInit as $qi) {
+        $stQ->bind_param("ss", $qi[0], $qi[1]);
+        $stQ->execute();
+    }
+    $stQ->close();
+}
+
 $mensaje = "";
 
 function normalizarEnlace($url) {
@@ -120,7 +144,8 @@ if (isset($_POST["agregar"])) {
         "pilares" => "pilar",
         "proteccion" => "tabla",
         "importancia" => "lista",
-        "amenazas" => "tarjeta"
+        "amenazas" => "tarjeta",
+        "quiz" => "pregunta"
     ];
 
     if ($imagen === false) {
@@ -757,6 +782,7 @@ if (isset($_POST["agregar"])) {
             <button type="button" class="filter-chip" data-sec="amenazas">Amenazas</button>
             <button type="button" class="filter-chip" data-sec="video">Video</button>
             <button type="button" class="filter-chip" data-sec="pilares">Pilares</button>
+            <button type="button" class="filter-chip" data-sec="quiz">Quiz</button>
             <input type="search" id="buscarContenido" class="filter-search" placeholder="Buscar por título o texto...">
         </div>
 
@@ -786,6 +812,8 @@ if (isset($_POST["agregar"])) {
                             <span class="help-txt">Usa | para separar párrafos dentro de la tarjeta.</span>
                         <?php } elseif ($fila["seccion"] === "video") { ?>
                             <span class="help-txt">En el campo Enlace de abajo pega cualquier URL de YouTube (watch?v=... o youtu.be/...).</span>
+                        <?php } elseif ($fila["seccion"] === "quiz") { ?>
+                            <span class="help-txt">Formato: Respuesta CORRECTA | Respuesta incorrecta (la primera siempre es la correcta; en la web se muestran mezcladas).</span>
                         <?php } ?>
                     </div>
 
@@ -840,6 +868,7 @@ if (isset($_POST["agregar"])) {
                             <option value="amenazas">Amenazas (Tarjeta)</option>
                             <option value="video">Video (YouTube)</option>
                             <option value="pilares">Pilares (Tarjeta lateral)</option>
+                            <option value="quiz">Quiz (Pregunta)</option>
                         </select>
                     </div>
                     <div class="field">
@@ -955,7 +984,8 @@ function actualizarTipo() {
         pilares: "pilar",
         proteccion: "tabla",
         importancia: "lista",
-        amenazas: "tarjeta"
+        amenazas: "tarjeta",
+        quiz: "pregunta"
     };
     tipo.innerHTML = "";
     let opcion = document.createElement("option");

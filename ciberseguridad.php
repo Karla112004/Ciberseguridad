@@ -84,6 +84,21 @@ if (empty($pilaresLista)) {
         ["titulo" => "Autenticación (2FA)", "contenido" => "Verifica la identidad real del usuario combinando algo que sabes (contraseña) con un segundo factor en tu teléfono o llave física.", "enlace" => ""]
     ];
 }
+
+$quizLista = [];
+$resQuiz = $conexion->query("SELECT * FROM elementos_web WHERE seccion = 'quiz' ORDER BY id");
+if ($resQuiz) {
+    while ($qRow = $resQuiz->fetch_assoc()) {
+        $quizLista[] = $qRow;
+    }
+}
+if (empty($quizLista)) {
+    $quizLista = [
+        ["id" => 1, "titulo" => 'Recibes un correo urgente de tu "banco" pidiendo tu contraseña en un enlace extraño. ¿Qué haces?', "contenido" => "No hago clic; verifico el remitente y entro directo desde la app oficial. | Entro rápido al enlace para que no bloqueen mi cuenta."],
+        ["id" => 2, "titulo" => "¿Cuál es la mejor protección adicional además de una contraseña fuerte?", "contenido" => "Activar la verificación en dos pasos (2FA). | Usar la misma contraseña en todas mis redes para no olvidarla."],
+        ["id" => 3, "titulo" => "Al conectarte a un Wi-Fi público en una cafetería, ¿qué conviene evitar?", "contenido" => "Hacer operaciones bancarias o iniciar sesión sin VPN ni HTTPS. | Leer noticias públicas."]
+    ];
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -623,30 +638,35 @@ if (empty($pilaresLista)) {
                 </ul>
             </div>
 
-            <!-- MINI-QUIZ DE CIBERSEGURIDAD -->
+            <!-- MINI-QUIZ DE CIBERSEGURIDAD (DINÁMICO DESDE ADMIN) -->
             <div class="tool-card">
                 <h3>Mini-Quiz de Ciberseguridad</h3>
-                <p class="tool-sub">Responde estas 3 situaciones cotidianas y revisa tu puntaje:</p>
+                <p class="tool-sub">Responde estas <?php echo count($quizLista); ?> situaciones cotidianas y revisa tu puntaje:</p>
 
-                <div class="quiz-q">
-                    <p>1. Recibes un correo urgente de tu "banco" pidiendo tu contraseña en un enlace extraño. ¿Qué haces?</p>
-                    <label><input type="radio" name="q1" value="0"> Entro rápido al enlace para que no bloqueen mi cuenta.</label>
-                    <label><input type="radio" name="q1" value="1"> No hago clic; verifico el remitente y entro directo desde la app oficial.</label>
-                </div>
+                <?php foreach ($quizLista as $idxQ => $qItem) {
+                    $opcionesRaw = array_values(array_filter(array_map('trim', explode('|', $qItem['contenido']))));
+                    $opciones = [];
+                    foreach ($opcionesRaw as $oIdx => $oTxt) {
+                        $opciones[] = ['texto' => $oTxt, 'ok' => ($oIdx === 0 ? '1' : '0')];
+                    }
+                    // Alterna el orden de manera determinística para que la correcta no quede siempre primero
+                    if (count($opciones) > 1 && ($idxQ % 2 === 0)) {
+                        $opciones = array_reverse($opciones);
+                    }
+                    $esUltima = ($idxQ === count($quizLista) - 1);
+                ?>
+                    <div class="quiz-q" <?php echo $esUltima ? 'style="border-bottom:none;padding-bottom:0;"' : ''; ?>>
+                        <p><?php echo ($idxQ + 1) . '. ' . htmlspecialchars($qItem['titulo']); ?></p>
+                        <?php foreach ($opciones as $op) { ?>
+                            <label>
+                                <input type="radio" name="q_<?php echo $idxQ; ?>" value="<?php echo $op['ok']; ?>">
+                                <?php echo htmlspecialchars($op['texto']); ?>
+                            </label>
+                        <?php } ?>
+                    </div>
+                <?php } ?>
 
-                <div class="quiz-q">
-                    <p>2. ¿Cuál es la mejor protección adicional además de una contraseña fuerte?</p>
-                    <label><input type="radio" name="q2" value="1"> Activar la verificación en dos pasos (2FA).</label>
-                    <label><input type="radio" name="q2" value="0"> Usar la misma contraseña en todas mis redes para no olvidarla.</label>
-                </div>
-
-                <div class="quiz-q" style="border-bottom:none;padding-bottom:0;">
-                    <p>3. Al conectarte a un Wi-Fi público en una cafetería, ¿qué conviene evitar?</p>
-                    <label><input type="radio" name="q3" value="1"> Hacer operaciones bancarias o iniciar sesión sin VPN ni HTTPS.</label>
-                    <label><input type="radio" name="q3" value="0"> Leer noticias públicas.</label>
-                </div>
-
-                <button type="button" class="btn-mini" id="btnEvaluarQuiz" style="margin-top:10px;">Ver resultado</button>
+                <button type="button" class="btn-mini" id="btnEvaluarQuiz" data-total="<?php echo count($quizLista); ?>" style="margin-top:10px;">Ver resultado</button>
                 <div class="quiz-result" id="quizResult"></div>
             </div>
         </div>
@@ -761,22 +781,23 @@ if (empty($pilaresLista)) {
         });
     }
 
-    // 4. Mini-Quiz
+    // 4. Mini-Quiz dinámico
     const btnQuiz = document.getElementById("btnEvaluarQuiz");
     if (btnQuiz) {
         btnQuiz.addEventListener("click", () => {
+            const total = parseInt(btnQuiz.dataset.total || "0", 10);
             let puntos = 0;
-            ["q1", "q2", "q3"].forEach(name => {
-                const sel = document.querySelector('input[name="' + name + '"]:checked');
+            for (let i = 0; i < total; i++) {
+                const sel = document.querySelector('input[name="q_' + i + '"]:checked');
                 if (sel && sel.value === "1") puntos++;
-            });
+            }
             const res = document.getElementById("quizResult");
-            if (puntos === 3) {
-                res.textContent = "Puntaje: 3/3 — ¡Excelente criterio de ciberseguridad!";
-            } else if (puntos === 2) {
-                res.textContent = "Puntaje: 2/3 — ¡Muy bien! Repasa un detalle y estarás blindado.";
+            if (total > 0 && puntos === total) {
+                res.textContent = "Puntaje: " + puntos + "/" + total + " — ¡Excelente criterio de ciberseguridad!";
+            } else if (puntos >= Math.ceil(total * 0.66)) {
+                res.textContent = "Puntaje: " + puntos + "/" + total + " — ¡Muy bien! Repasa un detalle y estarás blindado.";
             } else {
-                res.textContent = "Puntaje: " + puntos + "/3 — Revisa las medidas de protección arriba e intenta de nuevo.";
+                res.textContent = "Puntaje: " + puntos + "/" + total + " — Revisa las medidas de protección arriba e intenta de nuevo.";
             }
         });
     }
