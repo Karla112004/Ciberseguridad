@@ -19,6 +19,22 @@ function enlaceSeguro($url) {
     return $url;
 }
 
+function youtubeEmbedUrl($url) {
+    $url = trim((string)$url);
+    if (preg_match('/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/', $url, $m)) {
+        return "https://www.youtube.com/embed/" . $m[1];
+    }
+    return "https://www.youtube.com/embed/gzq-HLr_ymI";
+}
+
+function youtubeWatchUrl($url) {
+    $url = trim((string)$url);
+    if (preg_match('/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/', $url, $m)) {
+        return "https://www.youtube.com/watch?v=" . $m[1];
+    }
+    return "https://www.youtube.com/watch?v=gzq-HLr_ymI";
+}
+
 $admins = ["prueba@gmail.com"];
 $esAdmin = in_array(strtolower($_SESSION["correo"] ?? ""), $admins, true);
 
@@ -40,6 +56,33 @@ if ($resultadoCarrusel) {
     while ($fila = $resultadoCarrusel->fetch_assoc()) {
         $imagenesCarrusel[] = $fila;
     }
+}
+
+$videoItem = null;
+$resVideo = $conexion->query("SELECT * FROM elementos_web WHERE seccion = 'video' ORDER BY id LIMIT 1");
+if ($resVideo && $resVideo->num_rows > 0) {
+    $videoItem = $resVideo->fetch_assoc();
+}
+$videoTitulo = $videoItem["titulo"] ?? "¿Qué es la ciberseguridad?";
+$videoDesc   = $videoItem["contenido"] ?? "Aprende en pocos minutos cómo proteger tu información personal y los fundamentos de la seguridad informática.";
+$videoRawUrl = $videoItem["enlace"] ?? "https://www.youtube.com/watch?v=gzq-HLr_ymI";
+$videoEmbed  = youtubeEmbedUrl($videoRawUrl);
+$videoWatch  = youtubeWatchUrl($videoRawUrl);
+
+$pilaresLista = [];
+$resPilares = $conexion->query("SELECT * FROM elementos_web WHERE seccion = 'pilares' ORDER BY id");
+if ($resPilares) {
+    while ($pRow = $resPilares->fetch_assoc()) {
+        $pilaresLista[] = $pRow;
+    }
+}
+if (empty($pilaresLista)) {
+    $pilaresLista = [
+        ["titulo" => "Confidencialidad", "contenido" => "Garantiza que solo las personas autorizadas puedan acceder a tus datos mediante cifrado, contraseñas robustas y control de accesos.", "enlace" => ""],
+        ["titulo" => "Integridad", "contenido" => "Asegura que la información no sea alterada ni manipulada sin permiso durante su almacenamiento o envío por internet.", "enlace" => ""],
+        ["titulo" => "Disponibilidad", "contenido" => "Mantiene sistemas, respaldos y servicios funcionando sin interrupciones ante fallas técnicas o ataques de denegación (DDoS).", "enlace" => ""],
+        ["titulo" => "Autenticación (2FA)", "contenido" => "Verifica la identidad real del usuario combinando algo que sabes (contraseña) con un segundo factor en tu teléfono o llave física.", "enlace" => ""]
+    ];
 }
 ?>
 <!DOCTYPE html>
@@ -352,44 +395,38 @@ if ($resultadoCarrusel) {
         <div class="indicadores" id="indicadores"></div>
     </section>
 
-    <!-- NUEVA SECCIÓN: VIDEO EDUCATIVO + TRÍADA CIA -->
+    <!-- SECCIÓN DINÁMICA: VIDEO EDUCATIVO + PILARES (EDITABLE EN ADMIN) -->
     <section id="video-educativo" class="seccion-contenido">
         <div class="encabezado-seccion">
             <span class="etiqueta">RECURSO AUDIOVISUAL</span>
-            <h2>¿Qué es la <span>ciberseguridad</span> y cuáles son sus pilares?</h2>
-            <p>Aprende en pocos minutos cómo proteger tu información personal y los fundamentos de la seguridad informática.</p>
+            <h2><?php echo htmlspecialchars($videoTitulo); ?></h2>
+            <p><?php echo nl2br(htmlspecialchars($videoDesc)); ?></p>
         </div>
 
         <div class="video-grid">
             <div>
                 <div class="video-frame-wrap">
-                    <iframe src="https://www.youtube.com/embed/gzq-HLr_ymI"
-                            title="¿Qué es la ciberseguridad?"
+                    <iframe src="<?php echo htmlspecialchars($videoEmbed); ?>"
+                            title="<?php echo htmlspecialchars($videoTitulo); ?>"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowfullscreen></iframe>
                 </div>
                 <p style="margin-top:10px;font-size:0.85rem;color:#8EA4BA;">
-                    ¿No carga el reproductor? <a href="https://www.youtube.com/watch?v=gzq-HLr_ymI" target="_blank" rel="noopener noreferrer" style="color:#A3FF12;">Ver video directamente en YouTube →</a>
+                    ¿No carga el reproductor? <a href="<?php echo htmlspecialchars($videoWatch); ?>" target="_blank" rel="noopener noreferrer" style="color:#A3FF12;">Ver video directamente en YouTube →</a>
                 </p>
             </div>
 
             <div class="pilares-stack">
-                <div class="pilar-card">
-                    <h3>01 · Confidencialidad</h3>
-                    <p>Garantiza que solo las personas autorizadas puedan acceder a tus datos mediante cifrado, contraseñas robustas y control de accesos.</p>
-                </div>
-                <div class="pilar-card">
-                    <h3>02 · Integridad</h3>
-                    <p>Asegura que la información no sea alterada ni manipulada sin permiso durante su almacenamiento o envío por internet.</p>
-                </div>
-                <div class="pilar-card">
-                    <h3>03 · Disponibilidad</h3>
-                    <p>Mantiene sistemas, respaldos y servicios funcionando sin interrupciones ante fallas técnicas o ataques de denegación (DDoS).</p>
-                </div>
-                <div class="pilar-card">
-                    <h3>04 · Autenticación (2FA)</h3>
-                    <p>Verifica la identidad real del usuario combinando algo que sabes (contraseña) con un segundo factor en tu teléfono o llave física.</p>
-                </div>
+                <?php $numP = 1; foreach ($pilaresLista as $pilar) { ?>
+                    <div class="pilar-card">
+                        <h3><?php echo str_pad((string)$numP, 2, "0", STR_PAD_LEFT); ?> · <?php echo htmlspecialchars($pilar["titulo"]); ?></h3>
+                        <p><?php echo nl2br(htmlspecialchars($pilar["contenido"])); ?></p>
+                        <?php $linkPil = enlaceSeguro($pilar["enlace"] ?? ""); ?>
+                        <?php if ($linkPil !== "") { ?>
+                            <p style="margin-top:8px;"><a href="<?php echo htmlspecialchars($linkPil); ?>" target="_blank" rel="noopener noreferrer" style="color:#A3FF12;font-weight:600;">Ver más →</a></p>
+                        <?php } ?>
+                    </div>
+                <?php $numP++; } ?>
             </div>
         </div>
     </section>

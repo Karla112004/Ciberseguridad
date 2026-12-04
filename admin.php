@@ -15,6 +15,34 @@ if (!in_array(strtolower($_SESSION["correo"] ?? ""), $admins, true)) {
 
 include("conexion.php");
 
+// Auto-sembrar Video y 4 Pilares en elementos_web si aún no existen (sin tocar JawsDB manualmente)
+$resVid = $conexion->query("SELECT COUNT(*) AS c FROM elementos_web WHERE seccion = 'video'");
+if ($resVid && (int)$resVid->fetch_assoc()["c"] === 0) {
+    $stV = $conexion->prepare("INSERT INTO elementos_web (seccion, tipo, titulo, contenido, imagen, enlace) VALUES ('video', 'video', ?, ?, '', ?)");
+    $tV = "¿Qué es la ciberseguridad?";
+    $cV = "Aprende en pocos minutos cómo proteger tu información personal y los fundamentos de la seguridad informática.";
+    $eV = "https://www.youtube.com/watch?v=gzq-HLr_ymI";
+    $stV->bind_param("sss", $tV, $cV, $eV);
+    $stV->execute();
+    $stV->close();
+}
+
+$resPil = $conexion->query("SELECT COUNT(*) AS c FROM elementos_web WHERE seccion = 'pilares'");
+if ($resPil && (int)$resPil->fetch_assoc()["c"] === 0) {
+    $pilaresInit = [
+        ["Confidencialidad", "Garantiza que solo las personas autorizadas puedan acceder a tus datos mediante cifrado, contraseñas robustas y control de accesos."],
+        ["Integridad", "Asegura que la información no sea alterada ni manipulada sin permiso durante su almacenamiento o envío por internet."],
+        ["Disponibilidad", "Mantiene sistemas, respaldos y servicios funcionando sin interrupciones ante fallas técnicas o ataques de denegación (DDoS)."],
+        ["Autenticación (2FA)", "Verifica la identidad real del usuario combinando algo que sabes (contraseña) con un segundo factor en tu teléfono o llave física."]
+    ];
+    $stP = $conexion->prepare("INSERT INTO elementos_web (seccion, tipo, titulo, contenido, imagen, enlace) VALUES ('pilares', 'pilar', ?, ?, '', '')");
+    foreach ($pilaresInit as $pi) {
+        $stP->bind_param("ss", $pi[0], $pi[1]);
+        $stP->execute();
+    }
+    $stP->close();
+}
+
 $mensaje = "";
 
 function normalizarEnlace($url) {
@@ -87,6 +115,8 @@ if (isset($_POST["agregar"])) {
 
     $tiposPermitidos = [
         "inicio" => "texto",
+        "video" => "video",
+        "pilares" => "pilar",
         "proteccion" => "tabla",
         "importancia" => "lista",
         "amenazas" => "tarjeta"
@@ -720,6 +750,8 @@ if (isset($_POST["agregar"])) {
             <button type="button" class="filter-chip" data-sec="proteccion">Protección</button>
             <button type="button" class="filter-chip" data-sec="importancia">Importancia</button>
             <button type="button" class="filter-chip" data-sec="amenazas">Amenazas</button>
+            <button type="button" class="filter-chip" data-sec="video">Video</button>
+            <button type="button" class="filter-chip" data-sec="pilares">Pilares</button>
             <input type="search" id="buscarContenido" class="filter-search" placeholder="Buscar por título o texto...">
         </div>
 
@@ -747,6 +779,8 @@ if (isset($_POST["agregar"])) {
                             <span class="help-txt">Separa Objetivo | Importancia | Medidas con el símbolo |</span>
                         <?php } elseif ($fila["seccion"] === "amenazas") { ?>
                             <span class="help-txt">Usa | para separar párrafos dentro de la tarjeta.</span>
+                        <?php } elseif ($fila["seccion"] === "video") { ?>
+                            <span class="help-txt">En el campo Enlace de abajo pega cualquier URL de YouTube (watch?v=... o youtu.be/...).</span>
                         <?php } ?>
                     </div>
 
@@ -797,6 +831,8 @@ if (isset($_POST["agregar"])) {
                             <option value="proteccion">Protección (Tabla)</option>
                             <option value="importancia">Importancia (Lista)</option>
                             <option value="amenazas">Amenazas (Tarjeta)</option>
+                            <option value="video">Video (YouTube)</option>
+                            <option value="pilares">Pilares (Tarjeta lateral)</option>
                         </select>
                     </div>
                     <div class="field">
@@ -904,6 +940,8 @@ function actualizarTipo() {
     let tipo = document.getElementById("tipo");
     let tipos = {
         inicio: "texto",
+        video: "video",
+        pilares: "pilar",
         proteccion: "tabla",
         importancia: "lista",
         amenazas: "tarjeta"
