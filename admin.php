@@ -83,7 +83,7 @@ if (isset($_POST["agregar"])) {
     $contenido = $_POST["contenido"];
     $enlace = normalizarEnlace($_POST["enlace"] ?? "");
 
-    $imagen = subirImagen($_FILES["imagen"]);
+    $imagen = subirImagen($_FILES["imagen"] ?? null);
 
     $tiposPermitidos = [
         "inicio" => "texto",
@@ -132,7 +132,7 @@ if (isset($_POST["guardar"])) {
     $enlace = normalizarEnlace($_POST["enlace"] ?? "");
     $imagenActual = $_POST["imagen_actual"];
 
-    $imagen = subirImagen($_FILES["imagen"], $imagenActual);
+    $imagen = subirImagen($_FILES["imagen"] ?? null, $imagenActual);
 
     if ($imagen === false) {
         $mensaje = "Imagen inválida o demasiado grande.";
@@ -750,23 +750,29 @@ if (isset($_POST["agregar"])) {
                         <?php } ?>
                     </div>
 
-                    <?php if (!empty($fila["imagen"])) { ?>
-                        <div class="field">
-                            <label>Imagen actual</label>
-                            <img class="preview-mini" src="<?php echo htmlspecialchars($fila["imagen"]); ?>" alt="Vista previa">
+                    <?php if ($fila["seccion"] === "proteccion") { ?>
+                        <?php if (!empty($fila["imagen"])) { ?>
+                            <div class="field">
+                                <label>Imagen actual</label>
+                                <img class="preview-mini" src="<?php echo htmlspecialchars($fila["imagen"]); ?>" alt="Vista previa">
+                            </div>
+                        <?php } ?>
+                        <div class="form-grid-2">
+                            <div class="field">
+                                <label>Cambiar imagen (opcional)</label>
+                                <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif">
+                            </div>
+                            <div class="field">
+                                <label>Enlace</label>
+                                <input type="text" name="enlace" value="<?php echo htmlspecialchars($fila["enlace"] ?? ""); ?>" placeholder="https://...">
+                            </div>
                         </div>
-                    <?php } ?>
-
-                    <div class="form-grid-2">
-                        <div class="field">
-                            <label>Cambiar imagen (opcional)</label>
-                            <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif">
-                        </div>
+                    <?php } else { ?>
                         <div class="field">
                             <label>Enlace</label>
                             <input type="text" name="enlace" value="<?php echo htmlspecialchars($fila["enlace"] ?? ""); ?>" placeholder="https://...">
                         </div>
-                    </div>
+                    <?php } ?>
 
                     <div class="card-actions">
                         <button type="submit" name="guardar" class="btn-cyber btn-neon">Guardar cambios</button>
@@ -812,8 +818,8 @@ if (isset($_POST["agregar"])) {
                 </div>
 
                 <div class="form-grid-2">
-                    <div class="field">
-                        <label>Seleccionar imagen (opcional)</label>
+                    <div class="field" id="campoImagenAgregar" style="display:none;">
+                        <label>Seleccionar imagen (para tabla de Protección)</label>
                         <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif">
                         <span class="help-txt">Máximo 5 MB (JPG, PNG, WEBP o GIF).</span>
                     </div>
@@ -907,6 +913,11 @@ function actualizarTipo() {
     opcion.value = tipos[seccion];
     opcion.textContent = tipos[seccion];
     tipo.appendChild(opcion);
+
+    let campoImg = document.getElementById("campoImagenAgregar");
+    if (campoImg) {
+        campoImg.style.display = (seccion === "proteccion") ? "flex" : "none";
+    }
 }
 actualizarTipo();
 
