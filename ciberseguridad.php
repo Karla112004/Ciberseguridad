@@ -8,6 +8,17 @@ if (!isset($_SESSION["id_usuario"])) {
 
 include("conexion.php");
 
+function enlaceSeguro($url) {
+    $url = trim((string)$url);
+    if ($url === "") {
+        return "";
+    }
+    if (!preg_match('/^(https?:\/\/|#|\/)/i', $url)) {
+        $url = "https://" . $url;
+    }
+    return $url;
+}
+
 $admins = ["prueba@gmail.com"];
 $esAdmin = in_array(strtolower($_SESSION["correo"] ?? ""), $admins, true);
 
@@ -75,6 +86,10 @@ if ($resultadoCarrusel) {
         <?php foreach ($elementosInicio as $itemInicio) { ?>
             <?php if (!empty($itemInicio["contenido"])) { ?>
                 <p><?php echo nl2br(htmlspecialchars($itemInicio["contenido"])); ?></p>
+            <?php } ?>
+            <?php $linkInicio = enlaceSeguro($itemInicio["enlace"] ?? ""); ?>
+            <?php if ($linkInicio !== "") { ?>
+                <p><a href="<?php echo htmlspecialchars($linkInicio); ?>" target="_blank" rel="noopener noreferrer" style="color:#A3FF12;font-weight:600;">Ver más información →</a></p>
             <?php } ?>
         <?php } ?>
     <?php } else { ?>
@@ -145,7 +160,16 @@ if ($resultadoCarrusel) {
         ?>
 
             <tr>
-                <td><?php echo htmlspecialchars($fila["titulo"]); ?></td>
+                <td>
+                    <?php $linkProt = enlaceSeguro($fila["enlace"] ?? ""); ?>
+                    <?php if ($linkProt !== "") { ?>
+                        <a href="<?php echo htmlspecialchars($linkProt); ?>" target="_blank" rel="noopener noreferrer" style="color:#A3FF12;font-weight:600;text-decoration:underline;">
+                            <?php echo htmlspecialchars($fila["titulo"]); ?>
+                        </a>
+                    <?php } else { ?>
+                        <?php echo htmlspecialchars($fila["titulo"]); ?>
+                    <?php } ?>
+                </td>
 
                 <td><?php echo htmlspecialchars($datos[0] ?? ""); ?></td>
 
@@ -189,16 +213,17 @@ if ($resultadoCarrusel) {
     ?>
 
         <li>
-            <a href="<?php echo htmlspecialchars($fila["enlace"]); ?>"
-               target="_blank" rel="noopener noreferrer">
-
-                <strong>
-                    <?php echo htmlspecialchars($fila["titulo"]); ?>:
-                </strong>
-
+            <?php $linkImp = enlaceSeguro($fila["enlace"] ?? ""); ?>
+            <?php if ($linkImp !== "") { ?>
+                <a href="<?php echo htmlspecialchars($linkImp); ?>"
+                   target="_blank" rel="noopener noreferrer">
+                    <strong><?php echo htmlspecialchars($fila["titulo"]); ?>:</strong>
+                    <?php echo htmlspecialchars($fila["contenido"]); ?>
+                </a>
+            <?php } else { ?>
+                <strong><?php echo htmlspecialchars($fila["titulo"]); ?>:</strong>
                 <?php echo htmlspecialchars($fila["contenido"]); ?>
-
-            </a>
+            <?php } ?>
         </li>
 
     <?php } ?>
@@ -239,6 +264,15 @@ if ($resultadoCarrusel) {
 
             <?php foreach ($parrafos as $parrafo) { ?>
                 <p><?php echo htmlspecialchars($parrafo); ?></p>
+            <?php } ?>
+
+            <?php $linkAmen = enlaceSeguro($fila["enlace"] ?? ""); ?>
+            <?php if ($linkAmen !== "") { ?>
+                <p style="margin-top:14px;">
+                    <a href="<?php echo htmlspecialchars($linkAmen); ?>" target="_blank" rel="noopener noreferrer" style="color:#A3FF12;font-weight:700;text-decoration:underline;">
+                        Leer más →
+                    </a>
+                </p>
             <?php } ?>
 
         </article>

@@ -17,6 +17,17 @@ include("conexion.php");
 
 $mensaje = "";
 
+function normalizarEnlace($url) {
+    $url = trim((string)$url);
+    if ($url === "") {
+        return "";
+    }
+    if (!preg_match('/^(https?:\/\/|#|\/)/i', $url)) {
+        $url = "https://" . $url;
+    }
+    return $url;
+}
+
 // SUBIR IMAGEN
 function subirImagen($archivo, $imagenActual = "") {
 
@@ -70,7 +81,7 @@ if (isset($_POST["agregar"])) {
     $tipo = $_POST["tipo"];
     $titulo = $_POST["titulo"];
     $contenido = $_POST["contenido"];
-    $enlace = $_POST["enlace"];
+    $enlace = normalizarEnlace($_POST["enlace"] ?? "");
 
     $imagen = subirImagen($_FILES["imagen"]);
 
@@ -118,7 +129,7 @@ if (isset($_POST["guardar"])) {
     $id = (int)$_POST["id"];
     $titulo = $_POST["titulo"];
     $contenido = $_POST["contenido"];
-    $enlace = $_POST["enlace"];
+    $enlace = normalizarEnlace($_POST["enlace"] ?? "");
     $imagenActual = $_POST["imagen_actual"];
 
     $imagen = subirImagen($_FILES["imagen"], $imagenActual);
@@ -753,7 +764,7 @@ if (isset($_POST["agregar"])) {
                         </div>
                         <div class="field">
                             <label>Enlace</label>
-                            <input type="text" name="enlace" value="<?php echo htmlspecialchars($fila["enlace"]); ?>" placeholder="https://...">
+                            <input type="text" name="enlace" value="<?php echo htmlspecialchars($fila["enlace"] ?? ""); ?>" placeholder="https://...">
                         </div>
                     </div>
 
